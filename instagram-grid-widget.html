@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Instagram Grid Preview</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --border: #dbdbdb;
+    --text: #0a0a0a;
+    --muted: #737373;
+    --accent: #0095f6;
+    --accent-hover: #1877f2;
+    --danger: #ed4956;
+    --radius: 12px;
+    --cell-gap: 3px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 16px 48px;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 480px;
+  }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .avatar-wrap {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    background: linear-gradient(135deg, #f9ce34, #ee2a7b, #6228d7);
+    padding: 2.5px;
+  }
+
+  .avatar-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: var(--surface);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .avatar-inner img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .profile-meta { flex: 1; min-width: 0; }
+
+  .username {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .username-input, .bio-input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font-family: inherit;
+    color: var(--text);
+    width: 100%;
+  }
+
+  .username-input {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .bio-input {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+    display: block;
+  }
+
+  .username-input::placeholder, .bio-input::placeholder {
+    color: #c7c7c7;
+  }
+
+  /* ── Toolbar ── */
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .toolbar input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 13px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--surface);
+    transition: border-color .15s;
+  }
+
+  .toolbar input[type="text"]:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .btn {
+    padding: 9px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    background: var(--surface);
+    color: var(--text);
+    transition: background .12s, opacity .12s;
+    white-space: nowrap;
+  }
+
+  .btn:hover { background: #f0f0f0; }
+
+  .btn.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .btn.primary:hover { opacity: .88; }
+
+  /* ── Grid ── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--cell-gap);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .cell {
+    aspect-ratio: 1;
+    position: relative;
+    background: #efefef;
+    overflow: hidden;
+    cursor: grab;
+  }
+
+  .cell:active { cursor: grabbing; }
+
+  .cell img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .cell .placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    color: #aaa;
+    font-size: 11px;
+    font-weight: 500;
+    transition: background .12s;
+  }
+
+  .cell .placeholder:hover { background: #e5e5e5; }
+
+  .cell .placeholder svg { width: 28px; height: 28px; stroke: #bbb; }
+
+  .cell .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,.42);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .cell:hover .overlay { display: flex; }
+
+  .cell .overlay button {
+    background: rgba(255,255,255,.18);
+    border: 1.5px solid rgba(255,255,255,.55);
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .12s;
+  }
+
+  .cell .overlay button:hover { background: rgba(255,255,255,.32); }
+
+  .cell .overlay button svg { width: 16px; height: 16px; stroke: #fff; fill: none; }
+
+  .cell.drag-over::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 3px solid var(--accent);
+    pointer-events: none;
+  }
+
+  .cell.dragging { opacity: .35; }
+
+  /* ── Post number badge ── */
+  .cell .badge {
+    position: absolute;
+    top: 6px;
+    left: 7px;
+    background: rgba(0,0,0,.45);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 99px;
+    pointer-events: none;
+    display: none;
+  }
+
+  .cell:hover .badge { display: block; }
+
+  /* ── Hint ── */
+  .hint {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* ── Embed section ── */
+  .embed-section {
+    margin-top: 24px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .embed-section h3 {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .embed-section p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+
+  .url-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .url-row input {
+    flex: 1;
+    padding: 8px 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 12px;
+    font-family: monospace;
+    color: var(--muted);
+    background: #fafafa;
+  }
+
+  .steps {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .step-num {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .tag {
+    display: inline-block;
+    background: #f0f0f0;
+    color: #333;
+    padding: 1px 7px;
+    border-radius: 5px;
+    font-family: monospace;
+    font-size: 11px;
+  }
+
+  input[type="file"] { display: none; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Profile -->
+  <div class="header">
+    <div class="avatar-wrap">
+      <div class="avatar">
+        <div class="avatar-inner" id="avatarEl" title="Click to set avatar">
+          <span id="avatarInitial">?</span>
+        </div>
+      </div>
+    </div>
+    <div class="profile-meta">
+      <div class="username">
+        <input class="username-input" id="usernameInput" placeholder="your_username" maxlength="30" spellcheck="false" />
+      </div>
+      <input class="bio-input" id="bioInput" placeholder="Your bio or tagline..." maxlength="80" />
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <input type="text" id="imgUrlInput" placeholder="Paste image URL and press Add →" />
+    <button class="btn primary" id="addBtn">Add</button>
+    <button class="btn" id="uploadBtn">Upload</button>
+  </div>
+
+  <!-- Grid -->
+  <div class="grid" id="grid"></div>
+
+  <p class="hint" id="hintText">Drag to reorder · Click empty cell or Upload to add images</p>
+
+  <!-- Embed instructions -->
+  <div class="embed-section">
+    <h3>Embed in Notion</h3>
+    <p>Host this file for free (e.g. Netlify Drop or GitHub Pages), then paste your URL below and embed it in Notion.</p>
+    <div class="url-row">
+      <input type="text" id="hostedUrl" value="https://your-site.netlify.app" />
+      <button class="btn primary" id="copyBtn">Copy URL</button>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="step-num">1</span><span>Go to <strong>app.netlify.com/drop</strong> and drag this HTML file onto the page. You'll get a free URL.</span></div>
+      <div class="step"><span class="step-num">2</span><span>Paste that URL into the field above.</span></div>
+      <div class="step"><span class="step-num">3</span><span>In Notion, type <span class="tag">/embed</span>, paste the URL, and press Enter.</span></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Hidden file inputs -->
+<input type="file" id="fileInput" accept="image/*" />
+<input type="file" id="avatarInput" accept="image/*" />
+
+<script>
+const TOTAL = 9;
+let posts = Array.from({length: TOTAL}, () => ({ img: null }));
+let dragSrc = null;
+let pendingCell = null;
+
+const gridEl = document.getElementById('grid');
+const imgUrlInput = document.getElementById('imgUrlInput');
+const addBtn = document.getElementById('addBtn');
+const uploadBtn = document.getElementById('uploadBtn');
+const fileInput = document.getElementById('fileInput');
+const avatarInput = document.getElementById('avatarInput');
+const avatarEl = document.getElementById('avatarEl');
+const avatarInitial = document.getElementById('avatarInitial');
+const usernameInput = document.getElementById('usernameInput');
+const bioInput = document.getElementById('bioInput');
+const copyBtn = document.getElementById('copyBtn');
+const hostedUrl = document.getElementById('hostedUrl');
+
+usernameInput.addEventListener('input', () => {
+  const v = usernameInput.value.trim();
+  avatarInitial.textContent = v ? v[0].toUpperCase() : '?';
+});
+
+avatarEl.addEventListener('click', () => avatarInput.click());
+
+avatarInput.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    avatarEl.innerHTML = '<img src="' + ev.target.result + '" alt="avatar" />';
+  };
+  reader.readAsDataURL(file);
+  avatarInput.value = '';
+});
+
+function renderGrid() {
+  gridEl.innerHTML = '';
+  posts.forEach((post, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.draggable = true;
+    cell.dataset.i = i;
+
+    const badge = document.createElement('div');
+    badge.className = 'badge';
+    badge.textContent = i + 1;
+    cell.appendChild(badge);
+
+    if (post.img) {
+      const img = document.createElement('img');
+      img.src = post.img;
+      img.alt = 'Post ' + (i + 1);
+      cell.appendChild(img);
+
+      const overlay = document.createElement('div');
+      overlay.className = 'overlay';
+
+      const replaceBtn = makeOverlayBtn(pencilIcon());
+      replaceBtn.title = 'Replace';
+      replaceBtn.onclick = e => { e.stopPropagation(); pendingCell = i; fileInput.click(); };
+
+      const removeBtn = makeOverlayBtn(trashIcon());
+      removeBtn.title = 'Remove';
+      removeBtn.onclick = e => { e.stopPropagation(); posts[i].img = null; renderGrid(); };
+
+      overlay.appendChild(replaceBtn);
+      overlay.appendChild(removeBtn);
+      cell.appendChild(overlay);
+    } else {
+      const ph = document.createElement('div');
+      ph.className = 'placeholder';
+      ph.innerHTML = `${plusIcon()}<span>Add post</span>`;
+      ph.onclick = () => { pendingCell = i; fileInput.click(); };
+      cell.appendChild(ph);
+    }
+
+    cell.addEventListener('dragstart', () => {
+      dragSrc = i;
+      setTimeout(() => cell.classList.add('dragging'), 0);
+    });
+    cell.addEventListener('dragend', () => cell.classList.remove('dragging'));
+    cell.addEventListener('dragover', e => { e.preventDefault(); cell.classList.add('drag-over'); });
+    cell.addEventListener('dragleave', () => cell.classList.remove('drag-over'));
+    cell.addEventListener('drop', e => {
+      e.preventDefault();
+      cell.classList.remove('drag-over');
+      if (dragSrc !== null && dragSrc !== i) {
+        [posts[dragSrc], posts[i]] = [posts[i], posts[dragSrc]];
+        renderGrid();
+      }
+      dragSrc = null;
+    });
+
+    gridEl.appendChild(cell);
+  });
+}
+
+function makeOverlayBtn(svgContent) {
+  const btn = document.createElement('button');
+  btn.innerHTML = svgContent;
+  return btn;
+}
+
+function plusIcon() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
+}
+
+function pencilIcon() {
+  return `<svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+}
+
+function trashIcon() {
+  return `<svg viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>`;
+}
+
+fileInput.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file || pendingCell === null) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    posts[pendingCell].img = ev.target.result;
+    pendingCell = null;
+    renderGrid();
+  };
+  reader.readAsDataURL(file);
+  fileInput.value = '';
+});
+
+addBtn.addEventListener('click', () => {
+  const url = imgUrlInput.value.trim();
+  if (!url) return;
+  const empty = posts.findIndex(p => !p.img);
+  if (empty === -1) { alert('Grid full — remove a post first.'); return; }
+  posts[empty].img = url;
+  imgUrlInput.value = '';
+  renderGrid();
+});
+
+imgUrlInput.addEventListener('keydown', e => { if (e.key === 'Enter') addBtn.click(); });
+
+uploadBtn.addEventListener('click', () => {
+  const empty = posts.findIndex(p => !p.img);
+  if (empty === -1) { alert('Grid full — remove a post first.'); return; }
+  pendingCell = empty;
+  fileInput.click();
+});
+
+copyBtn.addEventListener('click', () => {
+  navigator.clipboard.writeText(hostedUrl.value).then(() => {
+    copyBtn.textContent = 'Copied!';
+    setTimeout(() => copyBtn.textContent = 'Copy URL', 1600);
+  });
+});
+
+renderGrid();
+</script>
+</body>
+</html>
